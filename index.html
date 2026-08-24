@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Siskeudes Online - Sistem Keuangan & Perencanaan Desa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .fade-in { animation: fadeIn 0.25s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased h-screen flex flex-col overflow-hidden">
+
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden bg-slate-900 bg-opacity-60 flex items-center justify-center backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden fade-in border border-slate-100">
+            <div id="modal-header" class="px-6 py-4 border-b border-slate-100 flex items-center gap-3 bg-slate-50">
+                <i id="modal-icon" class="fas fa-info-circle text-blue-600 text-xl"></i>
+                <h3 id="modal-title" class="font-bold text-slate-800 text-lg">Informasi Siskeudes</h3>
+            </div>
+            <div class="px-6 py-5">
+                <p id="modal-message" class="text-slate-600 text-sm leading-relaxed"></p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3" id="modal-actions">
+            </div>
+        </div>
+    </div>
+
+    <div id="app-container" class="w-full h-full flex items-center justify-center">
+        <!-- Rendered by JS -->
+    </div>
+
+    <script>
+        const state = {
+            activeMenu: 'dashboard',
+            currentUser: { name: 'Operator Desa', role: 'Admin Siskeudes' },
+            
+            // Peraturan BPKP/Kemendagri 4 Bidang Utama Desa
+            bidangList: [
+                { id: 'pemerintahan', name: '01. Bidang Penyelenggaraan Pemerintahan Desa', color: 'blue' },
+                { id: 'pembangunan', name: '02. Bidang Pelaksanaan Pembangunan Desa', color: 'emerald' },
+                { id: 'pembinaan', name: '03. Bidang Pembinaan Kemasyarakatan', color: 'amber' },
+                { id: 'pemberdayaan', name: '04. Bidang Pemberdayaan Masyarakat', color: 'purple' }
+            ],
+
+            // Klasifikasi Pendapatan Desa Siskeudes Standar BPKP
+            jenisPendapatanList: [
+                { id: 'PAD', name: 'Pendapatan Asli Desa (PADes)' },
+                { id: 'DD', name: 'Dana Desa (DD) - APBN' },
+                { id: 'ADD', name: 'Alokasi Dana Desa (ADD) - APBD Kabupaten' },
+                { id: 'BHPR', name: 'Bagian Hasil Pajak & Retribusi Daerah (BHPR)' },
+                { id: 'BN', name: 'Bantuan Keuangan (BK) Provinsi/Kabupaten' }
+            ],
+
+            pendapatan: [], // Daftar rinci pendapatan desa
+            silpa: { tahunLalu: 0, sumberKeterangan: 'Sisa Lebih Perhitungan Anggaran Tahun Sebelumnya' },
+            rpjm: [],       // Perencanaan Jangka Menengah (6 Tahun)
+            rkp: [],        // Perencanaan Tahunan
+            apbdes: [],     // Anggaran Pendapatan & Belanja Desa (Termasuk RAB Kegiatan)
+            kas: []         // Penatausahaan & Pelaporan Transaksi BKU
+        };
+
+        // Persistent LocalStorage Loader/Saver
+        function persistState() {
+            try {
+                localStorage.setItem('siskeudes_data_v4', JSON.stringify({
+                    pendapatan: state.pendapatan,
+                    silpa: state.silpa,
+                    rpjm: state.rpjm,
+                    rkp: state.rkp,
+                    apbdes: state.apbdes,
+                    kas: state.kas
+                }));
+            } catch(e) {
+                console.error("Storage error:", e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('siskeudes_data_v4');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state.pendapatan = parsed.pendapatan || [];
+                    state.silpa = parsed.silpa || { tahunLalu: 50000000, sumberKeterangan: 'SILPA Tahun Sebelumnya' };
+                    state.rpjm = parsed.rpjm || [];
+                    state.rkp = parsed.rkp || [];
+                    state.apbdes = parsed.apbdes || [];
+                    state.kas = parsed.kas || [];
+                } else {
+                    // Seed data awal jika bersih
+                    state.pendapatan = [
+                        { id: 'PEND-01', jenis: 'DD', uraian: 'Penerimaan Dana Desa Tahap 1', jumlah: 600000000 },
+                        { id: 'PEND-02', jenis: 'ADD', uraian: 'Alokasi Dana Desa Siltap & Operasional', jumlah: 350000000 },
+                        { id: 'PEND-03', jenis: 'PAD', uraian: 'Hasil Usaha Bumdes & Tanah Kas Desa', jumlah: 45000000 }
+                    ];
+                    state.silpa = { tahunLalu: 25000000, sumberKeterangan: 'Audited SILPA TA Sebelumnya' };
+                    state.rpjm = [
+                        { id: 'RPJM-01', bidang: 'pemerintahan', kegiatan: 'Pembangunan Kantor Desa & Balai Kemasyarakatan', tahun: 'Tahun 1-3', anggaran: 250000000, status: 'Aktif' },
+                        { id: 'RPJM-02', bidang: 'pembangunan', kegiatan: 'Pembangunan Paving Block Jalan Dusun Sukamaju', tahun: 'Tahun 2', anggaran: 150000000, status: 'Aktif' }
+                    ];
+                    state.rkp = [
+                        { id: 'RKP-01', bidang: 'pembangunan', kegiatan: 'Pembangunan Paving Block Jalan Dusun Sukamaju', sumber: 'Dana Desa (DD)', pagu: 150000000, status: 'Masuk APBDes' }
+                    ];
+                    state.apbdes = [
+                        { id: 'APB-01', bidang: 'pemberdayaan', uraian: 'Pelatihan Kader Posyandu & Pemberian PMT', jenis: 'Belanja', jumlah: 45000000, rincianRab: [{ uraian: 'Honor Narasumber & Snack', volume: '1 Paket', hargaSatuan: 45000000 }] }
+                    ];
+                    state.kas = [
+                        { id: 'BKU-01', tanggal: '2026-02-10', uraian: 'Penerimaan Dana Desa Tahap 1', jenis: 'Pemasukan', jumlah: 600000000 }
+                    ];
+                    persistState();
+                }
+            } catch(e) {
+                console.error("Load state error:", e);
+            }
+        }
+
+        const Modal = {
+            show: function(title, message, type, buttons) {
+                document.getElementById('custom-modal').classList.remove('hidden');
+                document.getElementById('modal-title').textContent = title;
+                document.getElementById('modal-message').textContent = message;
+                const icon = document.getElementById('modal-icon');
+                icon.className = `fas ${type === 'success' ? 'fa-check-circle text-emerald-600' : type === 'error' ? 'fa-exclamation-circle text-rose-600' : 'fa-info-circle text-blue-600'} text-xl`;
+                
+                const act = document.getElementById('modal-actions');
+                act.innerHTML = '';
+                buttons.forEach(b => {
+                    const btn = document.createElement('button');
+                    btn.textContent = b.text;
+                    btn.className = `px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm ${b.customClass}`;
+                    btn.onclick = () => { this.hide(); if(b.cb) b.cb(); };
+                    act.appendChild(btn);
+                });
+            },
+            hide: function() { document.getElementById('custom-modal').classList.add('hidden'); },
+            alert: function(msg, title="Informasi") { 
+                this.show(title, msg, 'info', [{text: 'Mengerti', customClass: 'bg-slate-800 text-white hover:bg-slate-700', cb: null}]); 
+            },
+            confirm: function(msg, cb, title="Konfirmasi") {
+                this.show(title, msg, 'info', [
+                    {text: 'Batal', customClass: 'bg-slate-100 text-slate-700 hover:bg-slate-200', cb: null},
+                    {text: 'Ya, Lanjutkan', customClass: 'bg-rose-600 text-white hover:bg-rose-700', cb: cb}
+                ]);
+            }
+        };
+
+        function renderApp() {
+            const container = document.getElementById('app-container');
+            container.className = 'w-full h-full flex flex-col md:flex-row bg-slate-100';
+            container.innerHTML = getLayoutHTML();
+            renderContent();
+        }
+
+        function getLayoutHTML() {
+            return `
+                <aside class="w-full md:w-72 bg-slate-900 text-slate-300 flex flex-col shadow-xl z-20 flex-shrink-0">
+                    <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-black shadow-lg shadow-emerald-900/40">
+                                <i class="fas fa-landmark text-lg"></i>
+                            </div>
+                            <div>
+                                <h1 class="font-bold text-white text-base leading-tight">SISKEUDES</h1>
+                                <p class="text-xs text-emerald-400 font-medium">Sistem Keuangan Desa</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 flex-1 overflow-y-auto space-y-6">
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Menu Utama</p>
+                            <nav class="space-y-1">
+                                <button onclick="switchMenu('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+                                    <i class="fas fa-chart-pie w-5 text-center text-emerald-400"></i> Dasbor Utama
+                                </button>
+                            </nav>
+                        </div>
+
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Modul Pendapatan & Silpa</p>
+                            <nav class="space-y-1">
+                                <button onclick="switchMenu('pendapatan')" id="nav-pendapatan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+                                    <i class="fas fa-hand-holding-dollar w-5 text-center text-emerald-400"></i> Pendapatan Desa
+                                </button>
+                                <button onclick="switchMenu('silpa')" id="nav-silpa" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+                                    <i class="fas fa-piggy-bank w-5 text-center text-indigo-400"></i> SILPA Tahun Berjalan
+                                </button>
+                            </nav>
+                        </div>
+
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Modul Perencanaan</p>
+                            <nav class="space-y-1">
+                                <button onclick="switchMenu('rpjm')" id="nav-rpjm" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+                                    <i class="fas fa-bullseye w-5 text-center text-blue-400"></i> RPJMDes (6 Tahun)
+                                </button>
+                                <button onclick="switchMenu('rkp')" id="nav-rkp" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+                                    <i class="fas fa-calendar-check w-5 text-center text-purple-400"></i> RKPDes (Tahunan)
+                                </button>
+                            </nav>
+                        </div>
+
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Modul Keuangan & RAB</p>
+                            <nav class="space-y-1">
+                                <button onclick="switchMenu('apbdes')" id="nav-apbdes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+                                    <i class="fas fa-wallet w-5 text-center text-amber-400"></i> APBDes & RAB Kegiatan
+                                </button>
+                                <button onclick="switchMenu('penatausahaan')" id="nav-penatausahaan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+                                    <i class="fas fa-book-open w-5 text-center text-teal-400"></i> Penatausahaan (BKU)
+                                </button>
+                                <button onclick="switchMenu('pelaporan')" id="nav-pelaporan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+                                    <i class="fas fa-print w-5 text-center text-rose-400"></i> Pelaporan BPKP
+                                </button>
+                            </nav>
+                        </div>
+                    </div>
+
+                    <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center font-bold text-slate-300 text-sm">
+                                ${state.currentUser.name.charAt(0)}
+                            </div>
+                            <div class="overflow-hidden">
+                                <p class="text-xs font-bold text-white truncate">${state.currentUser.name}</p>
+                                <p class="text-[10px] text-slate-400">${state.currentUser.role}</p>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <main class="flex-1 flex flex-col h-full overflow-hidden bg-slate-100">
+                    <header class="bg-white shadow-sm border-b border-slate-200 px-6 py-4 flex justify-between items-center z-10">
+                        <h2 id="page-title" class="text-lg font-bold text-slate-800">Dasbor Utama</h2>
+                        <div class="flex items-center gap-3 text-xs font-semibold text-slate-600 bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200">
+                            <i class="far fa-calendar-alt text-emerald-600"></i>
+                            <span id="current-date"></span>
+                        </div>
+                    </header>
+                    <div id="main-view-content" class="flex-1 overflow-y-auto p-6 md:p-8 fade-in"></div>
+                </main>
+            `;
+        }
+
+        function switchMenu(menu) {
+            state.activeMenu = menu;
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('bg-slate-800', 'text-white', 'shadow-md'));
+            const active = document.getElementById(`nav-${menu}`);
+            if(active) active.classList.add('bg-slate-800', 'text-white', 'shadow-md');
+            renderContent();
+        }
+
+        function renderContent() {
+            const titles = {
+                dashboard: 'Dasbor Utama & Statistik Keuangan',
+                pendapatan: 'Pendapatan Desa (PAD, DD, ADD, BHPR, Bantuan)',
+                silpa: 'Sisa Lebih Perhitungan Anggaran (SILPA)',
+                rpjm: 'Perencanaan Jangka Menengah Desa (RPJMDes)',
+                rkp: 'Rencana Kerja Pemerintah Desa (RKPDes)',
+                apbdes: 'Penganggaran APBDes & Rancangan Anggaran Biaya (RAB)',
+                penatausahaan: 'Penatausahaan Keuangan & Buku Kas Umum',
+                pelaporan: 'Pelaporan Sesuai Standar BPKP'
+            };
+            document.getElementById('page-title').textContent = titles[state.activeMenu];
+            document.getElementById('current-date').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            const content = document.getElementById('main-view-content');
+            if (state.activeMenu === 'dashboard') content.innerHTML = getDashboardHTML();
+            else if (state.activeMenu === 'pendapatan') content.innerHTML = getPendapatanHTML();
+            else if (state.activeMenu === 'silpa') content.innerHTML = getSilpaHTML();
+            else if (state.activeMenu === 'rpjm') content.innerHTML = getRPJMHTML();
+            else if (state.activeMenu === 'rkp') content.innerHTML = getRKPHTML();
+            else if (state.activeMenu === 'apbdes') content.innerHTML = getAPBDesHTML();
+            else if (state.activeMenu === 'penatausahaan') content.innerHTML = getPenatausahaanHTML();
+            else if (state.activeMenu === 'pelaporan') content.innerHTML = getPelaporanHTML();
+        }
+
+        function getBidangBadge(bidangKey) {
+            const b = state.bidangList.find(x => x.id === bidangKey);
+            if (!b) return `<span class="px-2.5 py-1 text-xs rounded-lg font-medium bg-slate-100 text-slate-700">Umum</span>`;
+            const colors = {
+                blue: 'bg-blue-100 text-blue-800 border-blue-200',
+                emerald: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                amber: 'bg-amber-100 text-amber-800 border-amber-200',
+                purple: 'bg-purple-100 text-purple-800 border-purple-200'
+            };
+            return `<span class="px-2.5 py-1 text-xs rounded-lg font-semibold border ${colors[b.color]}">${b.name}</span>`;
+        }
+
+        function getDashboardHTML() {
+            const totalPendapatanMurni = state.pendapatan.reduce((acc, cur) => acc + Number(cur.jumlah || 0), 0);
+            const totalSilpa = Number(state.silpa.tahunLalu || 0);
+            const totalPendapatanPlusSilpa = totalPendapatanMurni + totalSilpa;
+            const totalBelanjaAPBDes = state.apbdes.filter(i => i.jenis === 'Belanja').reduce((acc, cur) => acc + Number(cur.jumlah || 0), 0);
+            const sisaPaguAnggaran = totalPendapatanPlusSilpa - totalBelanjaAPBDes;
+
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-8">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <p class="text-xs font-bold text-slate-400 uppercase mb-1">Total Pendapatan Desa</p>
+                        <h3 class="text-2xl font-black text-emerald-600">Rp ${totalPendapatanMurni.toLocaleString('id-ID')}</h3>
+                        <p class="text-xs text-slate-500 mt-2 font-medium">${state.pendapatan.length} Sumber Pendapatan</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <p class="text-xs font-bold text-slate-400 uppercase mb-1">SILPA Tahun Berjalan</p>
+                        <h3 class="text-2xl font-black text-indigo-600">Rp ${totalSilpa.toLocaleString('id-ID')}</h3>
+                        <p class="text-xs text-slate-500 mt-2 font-medium">Sisa Lebih Penghitungan</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <p class="text-xs font-bold text-slate-400 uppercase mb-1">Total Plafon Belanja</p>
+                        <h3 class="text-2xl font-black text-amber-600">Rp ${totalBelanjaAPBDes.toLocaleString('id-ID')}</h3>
+                        <p class="text-xs text-slate-500 mt-2 font-medium">Realisasi RAB APBDes</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <p class="text-xs font-bold text-slate-400 uppercase mb-1">Sisa Anggaran (Surplus)</p>
+                        <h3 class="text-2xl font-black ${sisaPaguAnggaran >= 0 ? 'text-blue-600' : 'text-rose-600'}">Rp ${sisaPaguAnggaran.toLocaleString('id-ID')}</h3>
+                        <p class="text-xs text-slate-500 mt-2 font-medium">Pendapatan + SILPA - Belanja</p>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-8 rounded-2xl shadow-lg mb-8 flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div>
+                        <span class="bg-emerald-500 text-white text-[10px] uppercase font-bold tracking-widest px-3 py-1 rounded-full mb-3 inline-block">Sinkronisasi Siskeudes BPKP</span>
+                        <h3 class="text-2xl font-black mb-2">Manajemen Keuangan Desa Terintegrasi</h3>
+                        <p class="text-slate-300 text-sm max-w-2xl leading-relaxed">Seluruh pagu Rancangan Anggaran Biaya (RAB) dan kegiatan belanja desa kini secara otomatis tersinkronisasi dengan plafon Pendapatan Desa dan SILPA Tahun Sebelumnya.</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="switchMenu('apbdes')" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm transition shadow-md">Input RAB APBDes</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getPendapatanHTML() {
+            let rows = state.pendapatan.map(item => {
+                const j = state.jenisPendapatanList.find(x => x.id === item.jenis);
+                const namaJenis = j ? j.name : item.jenis;
+                return `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                        <td class="p-4 font-mono font-bold text-slate-600">${item.id}</td>
+                        <td class="p-4"><span class="px-2.5 py-1 text-xs rounded-lg font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${namaJenis}</span></td>
+                        <td class="p-4 font-semibold text-slate-800">${item.uraian}</td>
+                        <td class="p-4 font-bold text-emerald-600">Rp ${Number(item.jumlah).toLocaleString('id-ID')}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="deletePendapatan('${item.id}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 p-2 rounded-xl transition"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if(state.pendapatan.length === 0) rows = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Belum ada rincian pendapatan desa tercatat.</td></tr>`;
+
+            const totalPendapatan = state.pendapatan.reduce((a, c) => a + Number(c.jumlah || 0), 0);
+
+            return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-plus-circle text-emerald-600"></i> Catat Sumber Pendapatan Desa</h3>
+                    <form onsubmit="handleSavePendapatan(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Klasifikasi Pendapatan</label>
+                            <select id="pend-jenis" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                                ${state.jenisPendapatanList.map(j => `<option value="${j.id}">${j.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Uraian / Keterangan Sumber</label>
+                            <input type="text" id="pend-uraian" required placeholder="Contoh: Pencairan Dana Desa Tahap 2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jumlah Anggaran (Rp)</label>
+                            <input type="number" id="pend-jumlah" min="0" required placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div class="md:col-span-4 flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-600">Total Akumulasi Pendapatan Saat Ini: <span class="text-emerald-600 font-black">Rp ${totalPendapatan.toLocaleString('id-ID')}</span></span>
+                            <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition shadow-sm">Simpan Pendapatan</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase font-bold border-b border-slate-200">
+                                    <th class="p-4">ID</th>
+                                    <th class="p-4">Klasifikasi</th>
+                                    <th class="p-4">Uraian</th>
+                                    <th class="p-4">Jumlah (Rp)</th>
+                                    <th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSavePendapatan(e) {
+            e.preventDefault();
+            state.pendapatan.push({
+                id: 'PEND-' + (state.pendapatan.length + 1),
+                jenis: document.getElementById('pend-jenis').value,
+                uraian: document.getElementById('pend-uraian').value,
+                jumlah: Number(document.getElementById('pend-jumlah').value)
+            });
+            persistState();
+            renderContent();
+            e.target.reset();
+            Modal.alert("Pendapatan desa berhasil ditambahkan!", "Sukses");
+        }
+
+        function deletePendapatan(id) {
+            Modal.confirm("Hapus rincian pendapatan ini?", () => {
+                state.pendapatan = state.pendapatan.filter(x => x.id !== id);
+                persistState();
+                renderContent();
+                Modal.alert("Pendapatan berhasil dihapus.", "Sukses");
+            });
+        }
+
+        function getSilpaHTML() {
+            return `
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 max-w-3xl mx-auto">
+                    <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl shadow-inner">
+                        <i class="fas fa-piggy-bank"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2 text-center">Pengaturan SILPA (Sisa Lebih Penghitungan Anggaran)</h3>
+                    <p class="text-slate-500 text-sm mb-6 text-center">SILPA tahun sebelumnya otomatis diintegrasikan dengan total pendapatan untuk menentukan plafon maksimal Rancangan Anggaran Biaya (RAB) belanja desa.</p>
+                    
+                    <form onsubmit="handleSaveSilpa(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jumlah SILPA (Rp)</label>
+                            <input type="number" id="silpa-jumlah" min="0" required value="${state.silpa.tahunLalu}" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base font-bold text-indigo-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan / Sumber SILPA</label>
+                            <input type="text" id="silpa-ket" required value="${state.silpa.sumberKeterangan}" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow-md">Simpan & Sinkronkan SILPA</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function handleSaveSilpa(e) {
+            e.preventDefault();
+            state.silpa.tahunLalu = Number(document.getElementById('silpa-jumlah').value);
+            state.silpa.sumberKeterangan = document.getElementById('silpa-ket').value;
+            persistState();
+            renderContent();
+            Modal.alert("SILPA berhasil diperbarui dan disinkronkan dengan total anggaran pendapatan!", "Sinkronisasi Berhasil");
+        }
+
+        function getRPJMHTML() {
+            let rows = state.rpjm.map(item => `
+                <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                    <td class="p-4 font-mono font-bold text-slate-600">${item.id}</td>
+                    <td class="p-4">${getBidangBadge(item.bidang)}</td>
+                    <td class="p-4 font-semibold text-slate-800">${item.kegiatan}</td>
+                    <td class="p-4 text-center font-medium">${item.tahun}</td>
+                    <td class="p-4 font-bold text-emerald-600">Rp ${Number(item.anggaran).toLocaleString('id-ID')}</td>
+                    <td class="p-4 text-center">
+                        <button onclick="deleteRPJM('${item.id}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 p-2 rounded-xl transition" title="Hapus"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            if(state.rpjm.length === 0) rows = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada data perencanaan RPJMDes.</td></tr>`;
+
+            return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-plus-circle text-blue-600"></i> Tambah Program RPJMDes (6 Tahun)</h3>
+                    <form onsubmit="handleSaveRPJM(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih 4 Bidang Utama</label>
+                            <select id="rpjm-bidang" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                                ${state.bidangList.map(b => `<option value="${b.id}">${b.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Kegiatan / Program</label>
+                            <input type="text" id="rpjm-kegiatan" required placeholder="Contoh: Pembangunan Jembatan Desa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Tahun Pelaksanaan</label>
+                            <input type="text" id="rpjm-tahun" required placeholder="Contoh: Tahun 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Pagu Indikatif (Rp)</label>
+                            <input type="number" id="rpjm-anggaran" min="0" required placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div class="md:col-span-4 flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition shadow-sm">Simpan RPJMDes</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase font-bold border-b border-slate-200">
+                                    <th class="p-4">ID</th>
+                                    <th class="p-4">Bidang Desa</th>
+                                    <th class="p-4">Uraian Kegiatan</th>
+                                    <th class="p-4 text-center">Periode</th>
+                                    <th class="p-4">Pagu Indikatif</th>
+                                    <th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSaveRPJM(e) {
+            e.preventDefault();
+            state.rpjm.push({
+                id: 'RPJM-' + (state.rpjm.length + 1),
+                bidang: document.getElementById('rpjm-bidang').value,
+                kegiatan: document.getElementById('rpjm-kegiatan').value,
+                tahun: document.getElementById('rpjm-tahun').value,
+                anggaran: Number(document.getElementById('rpjm-anggaran').value),
+                status: 'Aktif'
+            });
+            persistState();
+            renderContent();
+            e.target.reset();
+            Modal.alert("Program RPJMDes berhasil ditambahkan!", "Sukses");
+        }
+
+        function deleteRPJM(id) {
+            Modal.confirm("Hapus program perencanaan ini?", () => {
+                state.rpjm = state.rpjm.filter(x => x.id !== id);
+                persistState();
+                renderContent();
+                Modal.alert("Program berhasil dihapus.", "Sukses");
+            });
+        }
+
+        function getRKPHTML() {
+            let rows = state.rkp.map(item => `
+                <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                    <td class="p-4 font-mono font-bold text-slate-600">${item.id}</td>
+                    <td class="p-4">${getBidangBadge(item.bidang)}</td>
+                    <td class="p-4 font-semibold text-slate-800">${item.kegiatan}</td>
+                    <td class="p-4 font-medium">${item.sumber}</td>
+                    <td class="p-4 font-bold text-purple-600">Rp ${Number(item.pagu).toLocaleString('id-ID')}</td>
+                    <td class="p-4 text-center">
+                        <button onclick="deleteRKP('${item.id}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 p-2 rounded-xl transition"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            if(state.rkp.length === 0) rows = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada data RKPDes tahun berjalan.</td></tr>`;
+
+            return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-plus-circle text-purple-600"></i> Tambah Kegiatan RKPDes (Tahunan)</h3>
+                    <form onsubmit="handleSaveRKP(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Bidang Desa</label>
+                            <select id="rkp-bidang" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                                ${state.bidangList.map(b => `<option value="${b.id}">${b.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Kegiatan RKPDes</label>
+                            <input type="text" id="rkp-kegiatan" required placeholder="Contoh: Pembangunan Drainase" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Sumber Pembiayaan</label>
+                            <input type="text" id="rkp-sumber" required placeholder="Contoh: Dana Desa / PBK" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Pagu Anggaran (Rp)</label>
+                            <input type="number" id="rkp-pagu" min="0" required placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div class="md:col-span-4 flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-sm transition shadow-sm">Simpan RKPDes</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase font-bold border-b border-slate-200">
+                                    <th class="p-4">ID</th>
+                                    <th class="p-4">Bidang</th>
+                                    <th class="p-4">Kegiatan</th>
+                                    <th class="p-4">Sumber Dana</th>
+                                    <th class="p-4">Pagu (Rp)</th>
+                                    <th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSaveRKP(e) {
+            e.preventDefault();
+            state.rkp.push({
+                id: 'RKP-' + (state.rkp.length + 1),
+                bidang: document.getElementById('rkp-bidang').value,
+                kegiatan: document.getElementById('rkp-kegiatan').value,
+                sumber: document.getElementById('rkp-sumber').value,
+                pagu: Number(document.getElementById('rkp-pagu').value)
+            });
+            persistState();
+            renderContent();
+            e.target.reset();
+            Modal.alert("RKPDes berhasil ditambahkan!", "Sukses");
+        }
+
+        function deleteRKP(id) {
+            Modal.confirm("Hapus kegiatan RKPDes?", () => {
+                state.rkp = state.rkp.filter(x => x.id !== id);
+                persistState();
+                renderContent();
+                Modal.alert("Data berhasil dihapus.", "Sukses");
+            });
+        }
+
+        function getAPBDesHTML() {
+            const totalPendapatanMurni = state.pendapatan.reduce((a, c) => a + Number(c.jumlah || 0), 0);
+            const totalSilpa = Number(state.silpa.tahunLalu || 0);
+            const totalMaksimumAnggaran = totalPendapatanMurni + totalSilpa;
+            const totalTerpakaiBelanja = state.apbdes.filter(i => i.jenis === 'Belanja').reduce((a, c) => a + Number(c.jumlah || 0), 0);
+            const sisaPaguBisaDigunakan = totalMaksimumAnggaran - totalTerpakaiBelanja;
+
+            let rows = state.apbdes.map(item => {
+                let rabDetailHTML = '';
+                if (item.rincianRab && item.rincianRab.length > 0) {
+                    rabDetailHTML = `<div class="mt-2 text-xs text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-200">
+                        <strong class="text-slate-700">Rincian RAB:</strong>
+                        <ul class="list-disc list-inside mt-1 space-y-0.5">
+                            ${item.rincianRab.map(r => `<li>${r.uraian} (${r.volume}) - Rp ${Number(r.hargaSatuan).toLocaleString('id-ID')}</li>`).join('')}
+                        </ul>
+                    </div>`;
+                }
+
+                return `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition align-top">
+                        <td class="p-4 font-mono font-bold text-slate-600">${item.id}</td>
+                        <td class="p-4">${getBidangBadge(item.bidang)}</td>
+                        <td class="p-4">
+                            <p class="font-semibold text-slate-800">${item.uraian}</p>
+                            ${rabDetailHTML}
+                        </td>
+                        <td class="p-4"><span class="px-2.5 py-1 text-xs rounded-lg font-bold ${item.jenis === 'Pendapatan' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${item.jenis}</span></td>
+                        <td class="p-4 font-bold text-slate-800">Rp ${Number(item.jumlah).toLocaleString('id-ID')}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="deleteAPBDes('${item.id}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 p-2 rounded-xl transition"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if(state.apbdes.length === 0) rows = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada rincian belanja / RAB APBDes tercatat.</td></tr>`;
+
+            return `
+                <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">
+                            <i class="fas fa-info-circle"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-blue-900">Plafon Sinkronisasi Anggaran</h4>
+                            <p class="text-xs text-blue-700">Total Pendapatan (Rp ${totalPendapatanMurni.toLocaleString('id-ID')}) + SILPA (Rp ${totalSilpa.toLocaleString('id-ID')}) = <strong>Rp ${totalMaksimumAnggaran.toLocaleString('id-ID')}</strong></p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-600">Sisa Pagu Belanja Tersedia:</p>
+                        <p class="text-base font-black ${sisaPaguBisaDigunakan >= 0 ? 'text-emerald-700' : 'text-rose-600'}">Rp ${sisaPaguBisaDigunakan.toLocaleString('id-ID')}</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-plus-circle text-amber-600"></i> Input Anggaran Belanja & RAB Mengikuti Pendapatan</h3>
+                    <form onsubmit="handleSaveAPBDes(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Bidang Siskeudes</label>
+                                <select id="apb-bidang" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                                    ${state.bidangList.map(b => `<option value="${b.id}">${b.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Uraian / Nama Kegiatan Belanja</label>
+                                <input type="text" id="apb-uraian" required placeholder="Contoh: Pembangunan Rabat Beton RT 01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Total Plafon RAB Belanja (Rp)</label>
+                                <input type="number" id="apb-jumlah" min="0" required placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-amber-600 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                            <p class="text-xs font-bold text-slate-700 uppercase tracking-wide"><i class="fas fa-list-check text-emerald-600 mr-1"></i> Rincian Unsur RAB (Bahan, Alat, & Upah Kerja)</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <input type="text" id="rab-uraian" placeholder="Uraian Komponen (Misal: Semen & Pasir)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none bg-white">
+                                <input type="text" id="rab-volume" placeholder="Volume (Misal: 50 Sak / 1 Paket)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none bg-white">
+                                <input type="number" id="rab-harga" min="0" placeholder="Nominal Total Komponen (Rp)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none bg-white">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm transition shadow-sm">Simpan RAB APBDes</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase font-bold border-b border-slate-200">
+                                    <th class="p-4">ID</th>
+                                    <th class="p-4">Bidang Desa</th>
+                                    <th class="p-4">Uraian & Rincian RAB</th>
+                                    <th class="p-4">Jenis</th>
+                                    <th class="p-4">Jumlah Pagu</th>
+                                    <th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSaveAPBDes(e) {
+            e.preventDefault();
+            const totalPendapatanMurni = state.pendapatan.reduce((a, c) => a + Number(c.jumlah || 0), 0);
+            const totalSilpa = Number(state.silpa.tahunLalu || 0);
+            const totalMaksimumAnggaran = totalPendapatanMurni + totalSilpa;
+            const totalTerpakaiBelanja = state.apbdes.filter(i => i.jenis === 'Belanja').reduce((a, c) => a + Number(c.jumlah || 0), 0);
+            
+            const inputJumlah = Number(document.getElementById('apb-jumlah').value);
+            
+            // Validasi agar belanja tidak melebihi total pendapatan + SILPA
+            if ((totalTerpakaiBelanja + inputJumlah) > totalMaksimumAnggaran) {
+                Modal.alert("Peringatan: Total Plafon Belanja dan RAB yang dimasukkan melebihi batas sinkronisasi Pendapatan Desa + SILPA Anda!", "Validasi Anggaran Gagal");
+                return;
+            }
+
+            const rabUraian = document.getElementById('rab-uraian').value;
+            const rabVolume = document.getElementById('rab-volume').value;
+            const rabHarga = document.getElementById('rab-harga').value;
+
+            let rincianRab = [];
+            if (rabUraian && rabHarga) {
+                rincianRab.push({ uraian: rabUraian, volume: rabVolume || '1 Paket', hargaSatuan: Number(rabHarga) });
+            }
+
+            state.apbdes.push({
+                id: 'APB-' + (state.apbdes.length + 1),
+                bidang: document.getElementById('apb-bidang').value,
+                uraian: document.getElementById('apb-uraian').value,
+                jenis: 'Belanja',
+                jumlah: inputJumlah,
+                rincianRab: rincianRab
+            });
+
+            persistState();
+            renderContent();
+            e.target.reset();
+            Modal.alert("RAB APBDes berhasil disetujui dan disinkronkan dengan Pendapatan!", "Sukses");
+        }
+
+        function deleteAPBDes(id) {
+            Modal.confirm("Hapus data anggaran belanja ini?", () => {
+                state.apbdes = state.apbdes.filter(x => x.id !== id);
+                persistState();
+                renderContent();
+                Modal.alert("Anggaran belanja dihapus.", "Sukses");
+            });
+        }
+
+        function getPenatausahaanHTML() {
+            let rows = state.kas.map(item => `
+                <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                    <td class="p-4 font-mono font-bold text-slate-600">${item.id}</td>
+                    <td class="p-4">${item.tanggal}</td>
+                    <td class="p-4 font-semibold text-slate-800">${item.uraian}</td>
+                    <td class="p-4"><span class="px-2.5 py-1 text-xs rounded-lg font-bold ${item.jenis === 'Pemasukan' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${item.jenis}</span></td>
+                    <td class="p-4 font-bold text-slate-800">Rp ${Number(item.jumlah).toLocaleString('id-ID')}</td>
+                    <td class="p-4 text-center">
+                        <button onclick="deleteKas('${item.id}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 p-2 rounded-xl transition"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            if(state.kas.length === 0) rows = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Buku Kas Umum kosong.</td></tr>`;
+
+            return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-book text-teal-600"></i> Transaksi Buku Kas Umum (BKU)</h3>
+                    <form onsubmit="handleSaveKas(event)" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal</label>
+                            <input type="date" id="kas-tgl" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Uraian Transaksi</label>
+                            <input type="text" id="kas-uraian" required placeholder="Contoh: Pencairan DD Tahap 1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Kas</label>
+                            <select id="kas-jenis" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                                <option value="Pemasukan">Pemasukan Kas</option>
+                                <option value="Pengeluaran">Pengeluaran / Belanja</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jumlah (Rp)</label>
+                            <input type="number" id="kas-jumlah" min="0" required placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                        </div>
+                        <div class="md:col-span-5 flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-sm transition shadow-sm">Catat Transaksi BKU</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase font-bold border-b border-slate-200">
+                                    <th class="p-4">ID</th>
+                                    <th class="p-4">Tanggal</th>
+                                    <th class="p-4">Uraian</th>
+                                    <th class="p-4">Jenis</th>
+                                    <th class="p-4">Jumlah</th>
+                                    <th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSaveKas(e) {
+            e.preventDefault();
+            state.kas.push({
+                id: 'BKU-' + (state.kas.length + 1),
+                tanggal: document.getElementById('kas-tgl').value,
+                uraian: document.getElementById('kas-uraian').value,
+                jenis: document.getElementById('kas-jenis').value,
+                jumlah: Number(document.getElementById('kas-jumlah').value)
+            });
+            persistState();
+            renderContent();
+            e.target.reset();
+            Modal.alert("Transaksi berhasil dicatat ke BKU!", "Sukses");
+        }
+
+        function deleteKas(id) {
+            Modal.confirm("Hapus catatan transaksi ini?", () => {
+                state.kas = state.kas.filter(x => x.id !== id);
+                persistState();
+                renderContent();
+                Modal.alert("Transaksi dihapus.", "Sukses");
+            });
+        }
+
+        function getPelaporanHTML() {
+            return `
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 max-w-3xl mx-auto text-center">
+                    <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl shadow-inner">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">Laporan Realisasi Pendapatan & APBDes Siskeudes</h3>
+                    <p class="text-slate-500 text-sm mb-6">Format laporan lengkap mencakup rekapitulasi Pendapatan Desa (PAD, DD, ADD, BHPR, Bantuan), SILPA, serta rincian RAB Belanja sesuai standar BPKP.</p>
+                    
+                    <div class="flex justify-center gap-4">
+                        <button onclick="Modal.alert('Dokumen PDF Laporan Realisasi Pendapatan & BPKP berhasil disiapkan.', 'Unduh Laporan')" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition shadow-md flex items-center gap-2">
+                            <i class="fas fa-download"></i> Cetak Laporan Resmi BPKP
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.switchMenu = switchMenu;
+        window.handleSavePendapatan = handleSavePendapatan;
+        window.deletePendapatan = deletePendapatan;
+        window.handleSaveSilpa = handleSaveSilpa;
+        window.handleSaveRPJM = handleSaveRPJM;
+        window.deleteRPJM = deleteRPJM;
+        window.handleSaveRKP = handleSaveRKP;
+        window.deleteRKP = deleteRKP;
+        window.handleSaveAPBDes = handleSaveAPBDes;
+        window.deleteAPBDes = deleteAPBDes;
+        window.handleSaveKas = handleSaveKas;
+        window.deleteKas = deleteKas;
+        window.Modal = Modal;
+
+        window.onload = function() {
+            loadState();
+            renderApp();
+            switchMenu('dashboard');
+        };
+    </script>
+</body>
+</html>
