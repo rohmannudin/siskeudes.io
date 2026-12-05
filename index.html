@@ -168,39 +168,14 @@
             <option value="100GB">100 GB</option>
           </select>
         </div>
-        <button onclick="openAppsScriptModal()" id="sync-status-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-950/70 hover:bg-teal-950 border border-teal-700 text-xs transition cursor-pointer">
-          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="sync-status-text" class="text-teal-100 font-medium">Mode Lokal (Klik Atur URL)</span>
-        </button>
-        <button onclick="syncFromCloudUrl(true)" id="btn-manual-sync" class="hidden px-2.5 py-1.5 rounded-lg bg-teal-800 hover:bg-teal-700 border border-teal-600 text-teal-100 text-xs font-semibold flex items-center gap-1 transition">
+        <div id="sync-status-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-950/70 border border-teal-700 text-xs">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="sync-status-text" class="text-teal-100 font-medium">Cloud Spreadsheet Aktif</span>
+        </div>
+        <button onclick="syncFromCloudUrl(true)" id="btn-manual-sync" class="px-2.5 py-1.5 rounded-lg bg-teal-800 hover:bg-teal-700 border border-teal-600 text-teal-100 text-xs font-semibold flex items-center gap-1 transition">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
           <span>Sync</span>
         </button>
-        <button onclick="openAppsScriptModal()" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-teal-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-sm">
-          <i data-lucide="link" class="w-4 h-4"></i>
-          <span>Koneksi URL Apps Script</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- BAR TEMPEL URL TUNGGAL -->
-    <div class="bg-teal-950/90 border-t border-teal-800/80">
-      <div class="max-w-7xl mx-auto px-4 py-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <div class="flex items-center gap-1.5 shrink-0">
-          <i data-lucide="globe" class="w-3.5 h-3.5 text-amber-300"></i>
-          <span class="text-[11px] font-bold text-amber-300">URL Web App Apps Script:</span>
-        </div>
-        <div class="flex-1 flex items-center gap-1.5 min-w-0">
-          <input type="url" id="quick-gas-url" onpaste="handleUrlPasteEvent(event, 'quick-gas-url')" onchange="onGasUrlInputChanged('quick-gas-url')" placeholder="Tempelkan URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec)..." class="flex-1 min-w-0 px-3 py-1.5 text-xs font-mono-num bg-teal-900/90 text-white placeholder-teal-400 border border-teal-700 rounded-lg focus:outline-none focus:border-amber-400" />
-          <button type="button" onclick="pasteAndSyncGasUrl('quick-gas-url')" class="px-3 py-1.5 rounded-lg bg-teal-800 hover:bg-teal-700 text-teal-100 border border-teal-600 text-xs font-semibold shrink-0 flex items-center gap-1">
-            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
-            <span>Tempel</span>
-          </button>
-          <button type="button" onclick="saveAndConnectGasUrl('quick-gas-url')" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-teal-950 text-xs font-bold shrink-0 flex items-center gap-1 shadow-2xs">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Hubungkan &amp; Sync</span>
-          </button>
-        </div>
       </div>
     </div>
   </header>
@@ -1588,61 +1563,6 @@
     </main>
   </div>
 
-  <!-- MODAL KONEKSI & KODE GOOGLE APPS SCRIPT -->
-  <div id="apps-script-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-3xl w-full overflow-hidden flex flex-col max-h-[92vh]">
-      <div class="px-5 py-4 bg-teal-900 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i data-lucide="link" class="w-5 h-5 text-amber-300"></i>
-          <h3 class="font-bold text-sm">Pengaturan URL Web App Google Apps Script &amp; Code.gs</h3>
-        </div>
-        <button onclick="closeAppsScriptModal()" class="text-teal-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-4 text-xs">
-        <div class="p-4 rounded-xl bg-teal-50 border border-teal-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="font-bold text-teal-950 text-xs flex items-center gap-1.5">
-              <i data-lucide="globe" class="w-4 h-4 text-teal-700"></i>
-              URL Web App Google Apps Script:
-            </label>
-            <span id="modal-url-status" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-teal-200 text-slate-600">Belum terhubung</span>
-          </div>
-
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <input type="url" id="modal-gas-url" onpaste="handleUrlPasteEvent(event, 'modal-gas-url')" onchange="onGasUrlInputChanged('modal-gas-url')" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 text-xs font-mono-num bg-white border border-teal-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600" />
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="pasteAndSyncGasUrl('modal-gas-url')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold rounded-lg text-xs">Tempel</button>
-              <button type="button" onclick="saveAndConnectGasUrl('modal-gas-url')" class="px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-lg text-xs">Hubungkan &amp; Sync</button>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-teal-200">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="syncFromCloudUrl(true, true)" id="btn-pull-now" class="hidden px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white font-semibold rounded-lg text-[11px] flex items-center gap-1 shadow-xs">
-                <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Pulihkan &amp; Tarik Semua Data dari Sheets
-              </button>
-              <button type="button" onclick="pushLocalStateNow()" id="btn-push-now" class="hidden px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-lg text-[11px] flex items-center gap-1">
-                <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> Kirim Data Lokal ke Sheets
-              </button>
-            </div>
-            <button type="button" onclick="disconnectGasUrl()" id="btn-disconnect-url" class="hidden px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold rounded-lg text-[11px]">
-              Hapus &amp; Putuskan URL
-            </button>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="relative">
-            <button onclick="copyAppsScriptCode()" class="absolute top-2.5 right-2.5 px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-teal-950 font-bold text-[11px] rounded-lg shadow-sm flex items-center gap-1">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Code.gs
-            </button>
-            <textarea id="apps-script-code-area" readonly rows="13" class="w-full p-3.5 bg-slate-900 text-emerald-300 font-mono-num text-[11px] rounded-xl border border-slate-700 leading-relaxed"></textarea>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL KONFIRMASI -->
   <div id="confirm-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
@@ -1723,8 +1643,75 @@
   <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
   <script>
+    // =========================================================================
+    // KONFIGURASI URL GOOGLE APPS SCRIPT SPREADSHEET (100% TERTANAM DI CODING)
+    // Tempelkan URL Web App Google Apps Script (/exec) Anda pada konstanta di bawah:
+    // =========================================================================
+    const EMBEDDED_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxYy_HtzuXbc4C0gPjSCJ_nhc95X8S_Rc48c_DBD72hADemnCVMXFXvj1gLFk4Xvs-gSA/exec";
+
+    /*
+    ============================================================================
+    KODE GOOGLE APPS SCRIPT (Code.gs) UNTUK SPREADSHEET ANDA:
+    ----------------------------------------------------------------------------
+    const SHEET_NAME = "Siskeudes_DB_2026_1B";
+
+    function doGet(e) {
+      try {
+        const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "pull";
+        const tahun = (e && e.parameter && e.parameter.tahun) ? String(e.parameter.tahun) : "2026";
+        if (action === "pull") {
+          const sheet = getOrCreateSheet_();
+          const rows = sheet.getDataRange().getValues();
+          let foundJson = null;
+          for (let i = 1; i < rows.length; i++) {
+            if (String(rows[i][0]) === tahun && rows[i][1]) { foundJson = rows[i][1]; break; }
+          }
+          if (!foundJson) return jsonResponse_({ status: "success", data: null });
+          return jsonResponse_({ status: "success", data: JSON.parse(foundJson) });
+        }
+        return jsonResponse_({ status: "ok", message: "Siskeudes Cloud 2026 Ready" });
+      } catch (err) {
+        return jsonResponse_({ status: "error", message: String(err) });
+      }
+    }
+
+    function doPost(e) {
+      try {
+        const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
+        const body = JSON.parse(raw);
+        if (body.action === "push" && body.state) {
+          const tahun = String(body.tahun || (body.state.dataUmum && body.state.dataUmum.tahun) || "2026");
+          const sheet = getOrCreateSheet_();
+          const rows = sheet.getDataRange().getValues();
+          let targetRow = -1;
+          for (let i = 1; i < rows.length; i++) {
+            if (String(rows[i][0]) === tahun) { targetRow = i + 1; break; }
+          }
+          const serialized = JSON.stringify(body.state);
+          if (targetRow === -1) sheet.appendRow([tahun, serialized, new Date().toISOString()]);
+          else { sheet.getRange(targetRow, 2).setValue(serialized); sheet.getRange(targetRow, 3).setValue(new Date().toISOString()); }
+          return jsonResponse_({ status: "success" });
+        }
+        return jsonResponse_({ status: "error", message: "Action tidak dikenali" });
+      } catch (err) {
+        return jsonResponse_({ status: "error", message: String(err) });
+      }
+    }
+
+    function getOrCreateSheet_() {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      let sheet = ss.getSheetByName(SHEET_NAME);
+      if (!sheet) { sheet = ss.insertSheet(SHEET_NAME); sheet.appendRow(["TAHUN_ANGGARAN", "STATE_JSON", "UPDATED_AT"]); }
+      return sheet;
+    }
+
+    function jsonResponse_(obj) {
+      return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+    }
+    ============================================================================
+    */
+
     const STORAGE_KEY = 'siskeudes_fajar_asri_v2026_bpkp_1b';
-    const GAS_URL_STORAGE_KEY = 'siskeudes_gas_webapp_url_2026';
     const LOCAL_QUOTA_KEY = 'siskeudes_local_quota_choice_2026';
     const SIDEBAR_VISIBILITY_KEY = 'siskeudes_sidebar_visibility_2026';
     const IDB_DB_NAME = 'SiskeudesCloudHighCap_DB_2026_1B';
@@ -2798,258 +2785,244 @@
     }
 
     // =========================================================
-    // INDEXEDDB & LOCAL STORAGE
+    // PENYIMPANAN LOKAL (LOCALSTORAGE + INDEXEDDB) & KUNCI ADMIN
     // =========================================================
-    function openHighCapacityDB() {
-      return new Promise((resolve, reject) => {
+    function formatBytesReadable(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function updateStorageCapacityBadge(byteLen = 0) {
+      const txtEl = document.getElementById('storage-capacity-text');
+      const selEl = document.getElementById('storage-quota-select');
+      const savedQuota = localStorage.getItem(LOCAL_QUOTA_KEY) || '2GB';
+      if (selEl && STORAGE_QUOTA_OPTIONS[savedQuota]) selEl.value = savedQuota;
+      if (txtEl) txtEl.textContent = `Lokal: ${formatBytesReadable(byteLen)} /`;
+    }
+
+    function changeLocalStorageQuota(val) {
+      if (STORAGE_QUOTA_OPTIONS[val]) {
+        localStorage.setItem(LOCAL_QUOTA_KEY, val);
+        showToast(`Kapasitas penyimpanan lokal diatur ke ${STORAGE_QUOTA_OPTIONS[val].label}.`, 'info');
+      }
+    }
+
+    function openHighCapacityIdb() {
+      return new Promise((resolve) => {
         if (idbInstance) return resolve(idbInstance);
-        if (!window.indexedDB) return reject(new Error('IndexedDB tidak didukung'));
-        const req = indexedDB.open(IDB_DB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE_NAME)) db.createObjectStore(IDB_STORE_NAME, { keyPath: 'key' });
-        };
-        req.onsuccess = (e) => { idbInstance = e.target.result; resolve(idbInstance); };
-        req.onerror = (e) => reject(e.target.error);
+        if (!window.indexedDB) return resolve(null);
+        try {
+          const req = indexedDB.open(IDB_DB_NAME, 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+              db.createObjectStore(IDB_STORE_NAME);
+            }
+          };
+          req.onsuccess = (ev) => {
+            idbInstance = ev.target.result;
+            resolve(idbInstance);
+          };
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
       });
     }
 
-    async function writeStateToIndexedDB(keyName, dataObj) {
+    async function saveStateToHighCapacityIdb(yr, serializedJson) {
+      const db = await openHighCapacityIdb();
+      if (!db) return;
       try {
-        const db = await openHighCapacityDB();
-        return new Promise((resolve) => {
-          const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
-          tx.objectStore(IDB_STORE_NAME).put({ key: keyName, value: dataObj, updatedAt: Date.now() });
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = () => resolve(false);
-        });
-      } catch (e) { return false; }
-    }
-
-    async function readStateFromIndexedDB(keyName) {
-      try {
-        const db = await openHighCapacityDB();
-        return new Promise((resolve) => {
-          const tx = db.transaction(IDB_STORE_NAME, 'readonly');
-          const req = tx.objectStore(IDB_STORE_NAME).get(keyName);
-          req.onsuccess = () => resolve(req.result ? req.result.value : null);
-          req.onerror = () => resolve(null);
-        });
-      } catch (e) { return null; }
-    }
-
-    function getSelectedQuotaKey() {
-      const saved = localStorage.getItem(LOCAL_QUOTA_KEY);
-      return STORAGE_QUOTA_OPTIONS[saved] ? saved : '2GB';
-    }
-
-    function changeLocalStorageQuota(newKey) {
-      if (!STORAGE_QUOTA_OPTIONS[newKey]) return;
-      localStorage.setItem(LOCAL_QUOTA_KEY, newKey);
-      updateLocalStorageCapacityUI();
-      showToast(`Batas kapasitas lokal diatur ke ${STORAGE_QUOTA_OPTIONS[newKey].label}.`, 'success');
-    }
-
-    function formatBytesHuman(bytes) {
-      if (bytes < 1024) return `${bytes} B`;
-      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-      if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-      return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-    }
-
-    function updateLocalStorageCapacityUI() {
-      const qKey = getSelectedQuotaKey();
-      const selEl = document.getElementById('storage-quota-select');
-      if (selEl && selEl.value !== qKey) selEl.value = qKey;
-      try {
-        const raw = JSON.stringify(state);
-        const usedBytes = new Blob([raw]).size;
-        const textEl = document.getElementById('storage-capacity-text');
-        if (textEl) textEl.textContent = `Lokal: ${formatBytesHuman(usedBytes)} /`;
+        const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+        tx.objectStore(IDB_STORE_NAME).put(serializedJson, getYearStorageKey(yr));
       } catch (e) {}
     }
 
-    function loadStateFromLocal(targetYear = activeFiscalYear) {
-      const yr = parseInt(targetYear, 10) || 2026;
+    async function hydrateStateFromHighCapacityStorage(yr = activeFiscalYear) {
+      const key = getYearStorageKey(yr);
+      const db = await openHighCapacityIdb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+          const req = tx.objectStore(IDB_STORE_NAME).get(key);
+          req.onsuccess = () => {
+            const idbRaw = req.result;
+            if (idbRaw && typeof idbRaw === 'string') {
+              const localRaw = localStorage.getItem(key);
+              if (!localRaw || idbRaw.length > localRaw.length) {
+                try {
+                  const parsed = JSON.parse(idbRaw);
+                  state = normalizeStateStructure(parsed, yr);
+                  localStorage.setItem(key, idbRaw);
+                } catch (err) {}
+              }
+              updateStorageCapacityBadge(new Blob([idbRaw]).size);
+            }
+            resolve();
+          };
+          req.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    function loadStateFromLocal(yr = activeFiscalYear) {
       const key = getYearStorageKey(yr);
       try {
         const raw = localStorage.getItem(key);
         if (raw) {
-          state = normalizeStateStructure(JSON.parse(raw), yr);
-        } else {
-          state = getDefaultState(yr);
-          localStorage.setItem(key, JSON.stringify(state));
+          const parsed = JSON.parse(raw);
+          state = normalizeStateStructure(parsed, yr);
+          updateStorageCapacityBadge(new Blob([raw]).size);
+          return;
         }
-      } catch (e) {
-        state = getDefaultState(yr);
-      }
-      updateLocalStorageCapacityUI();
-    }
-
-    async function hydrateStateFromHighCapacityStorage(targetYear = activeFiscalYear) {
-      const yr = parseInt(targetYear, 10) || 2026;
-      const key = getYearStorageKey(yr);
-      const idbVal = await readStateFromIndexedDB(key);
-      if (idbVal && typeof idbVal === 'object') {
-        const localRaw = localStorage.getItem(key);
-        const localParsed = localRaw ? JSON.parse(localRaw) : null;
-        if (!localParsed || new Date(idbVal.lastUpdated || 0) >= new Date(localParsed.lastUpdated || 0)) {
-          state = normalizeStateStructure(idbVal, yr);
-          try { localStorage.setItem(key, JSON.stringify(state)); } catch (e) {}
-          refreshAllUI();
-        }
-      } else {
-        await writeStateToIndexedDB(key, state);
-      }
-      updateLocalStorageCapacityUI();
-    }
-
-    function saveStateToLocal(triggerCloudPush = true) {
-      state.lastUpdated = new Date().toISOString();
-      state.dataUmum.tahun = activeFiscalYear;
-      const key = getYearStorageKey(activeFiscalYear);
-      try {
-        localStorage.setItem(key, JSON.stringify(state));
-        localStorage.setItem(ACTIVE_YEAR_STORAGE_KEY, String(activeFiscalYear));
       } catch (e) {}
-      writeStateToIndexedDB(key, state);
-      updateLocalStorageCapacityUI();
-      if (triggerCloudPush && gasWebAppUrl) pushStateToCloudUrl(false);
+      state = getDefaultState(yr);
+      const fallbackRaw = JSON.stringify(state);
+      try { localStorage.setItem(key, fallbackRaw); } catch (e) {}
+      updateStorageCapacityBadge(new Blob([fallbackRaw]).size);
     }
 
-    function switchFiscalYear(newYearVal, shouldRefreshUI = true) {
+    function saveStateToLocal(pushCloud = true) {
+      state.lastUpdated = new Date().toISOString();
+      const key = getYearStorageKey(activeFiscalYear);
+      const serialized = JSON.stringify(state);
+      try {
+        localStorage.setItem(key, serialized);
+      } catch (e) {}
+      saveStateToHighCapacityIdb(activeFiscalYear, serialized);
+      updateStorageCapacityBadge(new Blob([serialized]).size);
+      if (pushCloud && gasWebAppUrl) {
+        pushStateToCloudUrl(false);
+      }
+    }
+
+    async function switchFiscalYear(newYearVal) {
       const yr = parseInt(newYearVal, 10);
       if (isNaN(yr) || yr < 2026 || yr > 2050) return;
-      if (yr === activeFiscalYear && shouldRefreshUI) {
-        populateYearSelectors();
-        return;
-      }
-      saveStateToLocal(false);
       activeFiscalYear = yr;
-      localStorage.setItem(ACTIVE_YEAR_STORAGE_KEY, String(activeFiscalYear));
-      loadStateFromLocal(activeFiscalYear);
-      populateYearSelectors();
-      hydrateStateFromHighCapacityStorage(activeFiscalYear);
-      const bkuTgl = document.getElementById('bku-tanggal');
-      const repTgl = document.getElementById('report-sign-date');
-      const asetThn = document.getElementById('aset-tahun');
-      if (bkuTgl) bkuTgl.value = `${activeFiscalYear}-01-15`;
-      if (repTgl) repTgl.value = state.dataUmum.tglPerdes || `${activeFiscalYear}-12-04`;
-      if (asetThn) asetThn.value = activeFiscalYear;
+      try { localStorage.setItem(ACTIVE_YEAR_STORAGE_KEY, String(yr)); } catch (e) {}
+      loadStateFromLocal(yr);
+      await hydrateStateFromHighCapacityStorage(yr);
+      const bkuTglEl = document.getElementById('bku-tanggal');
+      const repTglEl = document.getElementById('report-sign-date');
+      if (bkuTglEl) bkuTglEl.value = `${yr}-01-15`;
+      if (repTglEl) repTglEl.value = state.dataUmum.tglPerdes || `${yr}-12-04`;
+      refreshAllUI();
+      showToast(`Beralih ke Tahun Anggaran ${yr}.`, 'info');
+    }
 
-      if (shouldRefreshUI) {
-        refreshAllUI();
-        showToast(`Tahun Anggaran dialihkan ke TA ${activeFiscalYear}.`, 'success');
-        if (gasWebAppUrl) syncFromCloudUrl(false);
+    function checkLockBeforeModify(actionDesc = 'mengubah data anggaran') {
+      if (state.lockConfig && state.lockConfig.isLocked) {
+        showToast(`Akses ditolak: Anggaran berstatus FINAL & TERKUNCI. Buka kunci Admin terlebih dahulu sebelum ${actionDesc}.`, 'error');
+        openAdminLockModal();
+        return false;
       }
-    }
-
-    // =========================================================
-    // LOCK FINAL & APBDES PERUBAHAN
-    // =========================================================
-    function isBudgetLocked() { return Boolean(state.lockConfig && state.lockConfig.isLocked); }
-    function getApbdesStatusLabel() {
-      const st = (state.dataUmum && state.dataUmum.statusApbdes) || 'MURNI';
-      return st === 'PERUBAHAN' ? 'APBDes Perubahan (PAK)' : 'APBDes Awal';
-    }
-
-    function checkLockBeforeModify(actionName = 'mengubah data anggaran') {
-      if (!isBudgetLocked()) return true;
-      showToast(`Terkunci! Status ${getApbdesStatusLabel()} sudah final. Buka kunci melalui Admin untuk ${actionName}.`, 'error');
-      openAdminLockModal();
-      return false;
+      return true;
     }
 
     function updateLockAndStatusUI() {
-      const locked = isBudgetLocked();
-      const statusCode = (state.dataUmum && state.dataUmum.statusApbdes) || 'MURNI';
-      const statusLabel = statusCode === 'PERUBAHAN' ? 'APBDes Perubahan' : 'APBDes Awal';
+      const isLocked = Boolean(state.lockConfig && state.lockConfig.isLocked);
+      const statusApbdes = (state.dataUmum && state.dataUmum.statusApbdes) || 'MURNI';
+      const isPerubahan = statusApbdes === 'PERUBAHAN';
 
-      const headerBadge = document.getElementById('header-apbdes-status-badge');
-      if (headerBadge) {
-        headerBadge.textContent = statusLabel;
-        headerBadge.className = statusCode === 'PERUBAHAN'
+      const headerStatusBadge = document.getElementById('header-apbdes-status-badge');
+      if (headerStatusBadge) {
+        headerStatusBadge.textContent = isPerubahan ? 'APBDes Perubahan (PAK)' : 'APBDes Awal';
+        headerStatusBadge.className = isPerubahan
           ? 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-300 text-teal-950'
           : 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-400 text-teal-950';
       }
 
-      const sideSelect = document.getElementById('side-apbdes-status');
-      if (sideSelect) { sideSelect.value = statusCode; sideSelect.disabled = locked; }
-      const duSelect = document.getElementById('du-status-apbdes');
-      if (duSelect) { duSelect.value = statusCode; duSelect.disabled = locked; }
+      const sideStatusSel = document.getElementById('side-apbdes-status');
+      if (sideStatusSel) {
+        sideStatusSel.value = statusApbdes;
+        sideStatusSel.disabled = isLocked;
+      }
 
-      const headerBtn = document.getElementById('header-lock-btn');
-      const headerIcon = document.getElementById('header-lock-icon');
-      const headerText = document.getElementById('header-lock-text');
-      const sideBtn = document.getElementById('side-lock-btn');
-      const sideBtnText = document.getElementById('side-lock-btn-text');
+      const headerLockBtn = document.getElementById('header-lock-btn');
+      const headerLockIcon = document.getElementById('header-lock-icon');
+      const headerLockText = document.getElementById('header-lock-text');
+      const sideLockBtn = document.getElementById('side-lock-btn');
+      const sideLockBtnText = document.getElementById('side-lock-btn-text');
       const sidePerubahanBtn = document.getElementById('side-perubahan-btn');
-      const globalBanner = document.getElementById('global-locked-banner');
-      const bannerPill = document.getElementById('locked-banner-status-pill');
+      const banner = document.getElementById('global-locked-banner');
+      const bannerStatusPill = document.getElementById('locked-banner-status-pill');
       const bannerPerubahanBtn = document.getElementById('locked-banner-perubahan-btn');
 
-      if (locked) {
-        if (headerBtn) headerBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white border border-rose-300/60 text-xs font-bold transition shadow-sm cursor-pointer';
-        if (headerIcon) headerIcon.setAttribute('data-lucide', 'lock');
-        if (headerText) headerText.textContent = 'TERKUNCI FINAL (Buka Admin)';
-        if (sideBtn) sideBtn.className = 'w-full py-1.5 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-2xs';
-        if (sideBtnText) sideBtnText.textContent = 'Buka Kunci (Admin)';
-        if (globalBanner) globalBanner.classList.remove('hidden');
-        if (bannerPill) bannerPill.textContent = statusLabel;
-        if (statusCode === 'MURNI') {
-          if (sidePerubahanBtn) sidePerubahanBtn.classList.remove('hidden');
-          if (bannerPerubahanBtn) bannerPerubahanBtn.classList.remove('hidden');
-        } else {
-          if (sidePerubahanBtn) sidePerubahanBtn.classList.add('hidden');
-          if (bannerPerubahanBtn) bannerPerubahanBtn.classList.add('hidden');
-        }
+      if (isLocked) {
+        if (headerLockBtn) headerLockBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/50 text-xs font-semibold transition shadow-sm cursor-pointer';
+        if (headerLockIcon) headerLockIcon.setAttribute('data-lucide', 'lock');
+        if (headerLockText) headerLockText.textContent = 'Status: Terkunci Final (Admin)';
+        if (sideLockBtn) sideLockBtn.className = 'w-full py-1.5 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-2xs';
+        if (sideLockBtnText) sideLockBtnText.textContent = 'Buka Kunci Final (Admin)';
+        if (sidePerubahanBtn) sidePerubahanBtn.classList.toggle('hidden', isPerubahan);
+        if (banner) banner.classList.remove('hidden');
+        if (bannerStatusPill) bannerStatusPill.textContent = isPerubahan ? 'APBDes Perubahan' : 'APBDes Awal';
+        if (bannerPerubahanBtn) bannerPerubahanBtn.classList.toggle('hidden', isPerubahan);
       } else {
-        if (headerBtn) headerBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 text-xs font-semibold transition shadow-sm cursor-pointer';
-        if (headerIcon) headerIcon.setAttribute('data-lucide', 'unlock');
-        if (headerText) headerText.textContent = 'Status: Terbuka (Kunci Final)';
-        if (sideBtn) sideBtn.className = 'w-full py-1.5 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-2xs';
-        if (sideBtnText) sideBtnText.textContent = 'Kunci Final Anggaran';
+        if (headerLockBtn) headerLockBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 text-xs font-semibold transition shadow-sm cursor-pointer';
+        if (headerLockIcon) headerLockIcon.setAttribute('data-lucide', 'unlock');
+        if (headerLockText) headerLockText.textContent = 'Status: Terbuka (Kunci Final)';
+        if (sideLockBtn) sideLockBtn.className = 'w-full py-1.5 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-2xs';
+        if (sideLockBtnText) sideLockBtnText.textContent = 'Kunci Final Anggaran';
         if (sidePerubahanBtn) sidePerubahanBtn.classList.add('hidden');
-        if (globalBanner) globalBanner.classList.add('hidden');
+        if (banner) banner.classList.add('hidden');
       }
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function changeApbdesStatus(newStatus) {
-      if (!checkLockBeforeModify('mengubah tahapan APBDesa')) { updateLockAndStatusUI(); return; }
+      if (!checkLockBeforeModify('mengubah status tahapan APBDesa')) {
+        updateLockAndStatusUI();
+        return;
+      }
       state.dataUmum.statusApbdes = newStatus === 'PERUBAHAN' ? 'PERUBAHAN' : 'MURNI';
       saveStateToLocal();
       refreshAllUI();
-      showToast(`Tahapan anggaran diubah menjadi ${getApbdesStatusLabel()}.`, 'success');
+      showToast(`Status tahapan diubah menjadi ${state.dataUmum.statusApbdes === 'PERUBAHAN' ? 'APBDes Perubahan (PAK)' : 'APBDes Awal (Murni)'}.`, 'success');
     }
 
-    let modalTargetAction = 'TOGGLE_LOCK';
+    let adminLockModalActionMode = 'TOGGLE_LOCK';
 
-    function openAdminLockModal(forcedAction = 'TOGGLE_LOCK') {
-      modalTargetAction = forcedAction;
-      const locked = isBudgetLocked();
-      const statusCode = (state.dataUmum && state.dataUmum.statusApbdes) || 'MURNI';
+    function openAdminLockModal(mode = 'TOGGLE_LOCK') {
+      adminLockModalActionMode = mode;
+      const isLocked = Boolean(state.lockConfig && state.lockConfig.isLocked);
+      const isPerubahan = (state.dataUmum && state.dataUmum.statusApbdes) === 'PERUBAHAN';
       const totals = getTotals();
 
-      document.getElementById('lock-modal-status-apbdes').textContent = getApbdesStatusLabel();
+      document.getElementById('lock-modal-status-apbdes').textContent = isPerubahan ? 'APBDes Perubahan (PAK)' : 'APBDes Awal (Murni)';
       document.getElementById('lock-modal-silpa').textContent = formatRupiah(totals.silpaAnggaran);
-      const stateEl = document.getElementById('lock-modal-state-text');
+      const stateTextEl = document.getElementById('lock-modal-state-text');
+      stateTextEl.textContent = isLocked ? 'TERKUNCI FINAL (READ-ONLY)' : 'TERBUKA (Dapat Diedit)';
+      stateTextEl.className = isLocked ? 'font-bold text-rose-700' : 'font-bold text-emerald-700';
+
       const submitBtn = document.getElementById('admin-lock-submit-btn');
       const perubahanBtn = document.getElementById('admin-lock-perubahan-btn');
+      const descEl = document.getElementById('lock-modal-desc');
 
-      if (forcedAction === 'TO_PERUBAHAN') {
-        stateEl.textContent = locked ? 'TERKUNCI -> TRANSISI PERUBAHAN' : 'TERBUKA -> TRANSISI PERUBAHAN';
-        submitBtn.innerHTML = `<i data-lucide="file-diff" class="w-3.5 h-3.5"></i> <span>Buka &amp; Aktifkan APBDes Perubahan</span>`;
+      if (mode === 'PERUBAHAN') {
+        document.getElementById('admin-lock-modal-title').textContent = 'Otorisasi Admin: Lanjut ke APBDes Perubahan (PAK)';
+        descEl.innerHTML = 'Masukkan PIN Admin untuk membuka kunci dan mengalihkan tahapan menjadi <strong>APBDes Perubahan (PAK)</strong>.';
+        submitBtn.innerHTML = '<i data-lucide="file-diff" class="w-3.5 h-3.5"></i><span>Aktifkan APBDes Perubahan</span>';
+        submitBtn.className = 'px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm';
         if (perubahanBtn) perubahanBtn.classList.add('hidden');
-      } else if (locked) {
-        stateEl.textContent = 'TERKUNCI FINAL (Hanya Admin)';
-        stateEl.className = 'font-bold text-rose-700';
-        submitBtn.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5"></i> <span>Buka Kunci Anggaran</span>`;
-        if (perubahanBtn) { if (statusCode === 'MURNI') perubahanBtn.classList.remove('hidden'); else perubahanBtn.classList.add('hidden'); }
+      } else if (isLocked) {
+        document.getElementById('admin-lock-modal-title').textContent = 'Buka Kunci Final Anggaran (Otorisasi Admin)';
+        descEl.innerHTML = 'Anggaran saat ini <strong>TERKUNCI FINAL</strong>. Masukkan PIN Admin untuk membuka kembali akses edit data.';
+        submitBtn.innerHTML = '<i data-lucide="unlock" class="w-3.5 h-3.5"></i><span>Buka Kunci Anggaran</span>';
+        submitBtn.className = 'px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm';
+        if (perubahanBtn) perubahanBtn.classList.toggle('hidden', isPerubahan);
       } else {
-        stateEl.textContent = 'TERBUKA (Dapat Diedit)';
-        stateEl.className = 'font-bold text-emerald-700';
-        submitBtn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5"></i> <span>Kunci Final Sekarang</span>`;
+        document.getElementById('admin-lock-modal-title').textContent = 'Kunci Final Anggaran APBDesa';
+        descEl.innerHTML = 'Setelah dikunci final, seluruh perubahan anggaran tidak dapat dilakukan kecuali dibuka kembali menggunakan <strong>PIN Admin</strong>.';
+        submitBtn.innerHTML = '<i data-lucide="lock" class="w-3.5 h-3.5"></i><span>Kunci Final Sekarang</span>';
+        submitBtn.className = 'px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm';
         if (perubahanBtn) perubahanBtn.classList.add('hidden');
       }
 
@@ -3059,134 +3032,104 @@
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
-    function closeAdminLockModal() { document.getElementById('admin-lock-modal').classList.add('hidden'); }
-    function promptTransitionToPerubahan() { openAdminLockModal('TO_PERUBAHAN'); }
-    function switchModalToPerubahanMode() { modalTargetAction = 'TO_PERUBAHAN'; document.getElementById('admin-pin-input').focus(); }
+    function closeAdminLockModal() {
+      document.getElementById('admin-lock-modal').classList.add('hidden');
+    }
+
+    function promptTransitionToPerubahan() {
+      openAdminLockModal('PERUBAHAN');
+    }
+
+    function switchModalToPerubahanMode() {
+      openAdminLockModal('PERUBAHAN');
+    }
 
     function submitAdminLockAction(e) {
       e.preventDefault();
-      const enteredPin = document.getElementById('admin-pin-input').value.trim();
+      const inputPin = document.getElementById('admin-pin-input').value.trim();
       const newPin = document.getElementById('admin-new-pin-input').value.trim();
-      const currentAdminPin = (state.lockConfig && state.lockConfig.adminPin) || 'admin123';
-      if (enteredPin !== currentAdminPin) { showToast('PIN Admin salah!', 'error'); return; }
-      if (!state.lockConfig) state.lockConfig = { isLocked: false, adminPin: 'admin123', lockedAt: '', lockedStatus: 'MURNI' };
-      if (newPin.length >= 4) state.lockConfig.adminPin = newPin;
+      const currentPin = (state.lockConfig && state.lockConfig.adminPin) || 'admin123';
 
-      if (modalTargetAction === 'TO_PERUBAHAN') {
+      if (inputPin !== currentPin) {
+        showToast('PIN Admin salah! Silakan periksa kembali.', 'error');
+        return;
+      }
+
+      if (!state.lockConfig) state.lockConfig = { isLocked: false, adminPin: 'admin123', lockedAt: '', lockedStatus: 'MURNI' };
+      if (newPin.length >= 4) {
+        state.lockConfig.adminPin = newPin;
+      }
+
+      if (adminLockModalActionMode === 'PERUBAHAN') {
         state.lockConfig.isLocked = false;
         state.dataUmum.statusApbdes = 'PERUBAHAN';
-        showToast('APBDes Perubahan (PAK) diaktifkan dan kunci dibuka!', 'success');
-      } else if (isBudgetLocked()) {
-        state.lockConfig.isLocked = false;
-        showToast('Kunci anggaran dibuka oleh Admin.', 'success');
-      } else {
-        state.lockConfig.isLocked = true;
-        state.lockConfig.lockedAt = new Date().toISOString();
-        showToast(`Anggaran ${getApbdesStatusLabel()} berhasil DIKUNCI FINAL!`, 'success');
+        saveStateToLocal();
+        closeAdminLockModal();
+        refreshAllUI();
+        showToast('Kunci dibuka dan status beralih ke APBDes Perubahan (PAK)!', 'success');
+        return;
       }
+
+      const nextLocked = !state.lockConfig.isLocked;
+      state.lockConfig.isLocked = nextLocked;
+      state.lockConfig.lockedAt = nextLocked ? new Date().toISOString() : '';
+      state.lockConfig.lockedStatus = state.dataUmum.statusApbdes || 'MURNI';
       saveStateToLocal();
       closeAdminLockModal();
       refreshAllUI();
+      showToast(nextLocked ? 'Anggaran berhasil DIKUNCI FINAL!' : 'Kunci final anggaran berhasil DIBUKA oleh Admin.', 'success');
     }
 
     // =========================================================
-    // SINKRONISASI CLOUD APPS SCRIPT
+    // SINKRONISASI CLOUD APPS SCRIPT (TERTANAM DI CODING)
     // =========================================================
-    function isValidGasUrl(url) { return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec(\?.*)?$/.test((url || '').trim()); }
-
-    function syncUrlInputs(urlVal) {
-      const qEl = document.getElementById('quick-gas-url');
-      const mEl = document.getElementById('modal-gas-url');
-      if (qEl && qEl.value !== urlVal) qEl.value = urlVal;
-      if (mEl && mEl.value !== urlVal) mEl.value = urlVal;
+    function isValidGasUrl(url) {
+      const clean = (url || '').trim();
+      if (!clean || clean.includes('TEMPEL_URL_WEB_APP_SPREADSHEET_ANDA_DISINI')) return false;
+      return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec(\?.*)?$/.test(clean);
     }
 
     function updateSyncBadgeUI(statusMode, customMsg) {
       const dot = document.getElementById('sync-status-dot');
       const txt = document.getElementById('sync-status-text');
       const btnManual = document.getElementById('btn-manual-sync');
-      const modalStatus = document.getElementById('modal-url-status');
-      const btnPull = document.getElementById('btn-pull-now');
-      const btnPush = document.getElementById('btn-push-now');
-      const btnDisc = document.getElementById('btn-disconnect-url');
+      if (!dot || !txt) return;
 
       if (!gasWebAppUrl) {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        txt.textContent = customMsg || 'Mode Lokal (Tempel URL)';
-        btnManual.classList.add('hidden');
-        if (modalStatus) modalStatus.textContent = 'Belum terhubung';
-        if (btnPull) btnPull.classList.add('hidden');
-        if (btnPush) btnPush.classList.add('hidden');
-        if (btnDisc) btnDisc.classList.add('hidden');
+        txt.textContent = customMsg || 'URL Spreadsheet di Kode Belum Diisi';
+        if (btnManual) btnManual.classList.add('hidden');
         return;
       }
-      btnManual.classList.remove('hidden');
-      if (btnPull) btnPull.classList.remove('hidden');
-      if (btnPush) btnPush.classList.remove('hidden');
-      if (btnDisc) btnDisc.classList.remove('hidden');
-      if (statusMode === 'syncing') { dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping'; txt.textContent = customMsg || 'Menyinkronkan...'; }
-      else if (statusMode === 'error') { dot.className = 'w-2 h-2 rounded-full bg-rose-400'; txt.textContent = customMsg || 'Gagal Sync'; }
-      else { dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; txt.textContent = customMsg || 'Cloud Terhubung'; if (modalStatus) modalStatus.textContent = 'Terhubung ke Google Sheets'; }
+      if (btnManual) btnManual.classList.remove('hidden');
+      if (statusMode === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
+        txt.textContent = customMsg || 'Menyinkronkan...';
+      } else if (statusMode === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        txt.textContent = customMsg || 'Gagal Sync Spreadsheet';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = customMsg || 'Spreadsheet Terhubung';
+      }
     }
 
     function loadSavedGasUrl() {
-      const saved = (localStorage.getItem(GAS_URL_STORAGE_KEY) || '').trim();
-      if (saved) { gasWebAppUrl = saved; syncUrlInputs(saved); updateSyncBadgeUI('connected', 'Cloud Terhubung'); }
-      else updateSyncBadgeUI('local');
-    }
-
-    function handleUrlPasteEvent(e, sourceId) {
-      setTimeout(() => {
-        const inputEl = document.getElementById(sourceId);
-        if (!inputEl) return;
-        const pasted = inputEl.value.trim();
-        syncUrlInputs(pasted);
-        if (isValidGasUrl(pasted)) saveAndConnectGasUrl(sourceId);
-      }, 60);
-    }
-
-    function onGasUrlInputChanged(sourceId) {
-      const inputEl = document.getElementById(sourceId);
-      if (!inputEl) return;
-      const val = inputEl.value.trim();
-      syncUrlInputs(val);
-      if (isValidGasUrl(val) && val !== gasWebAppUrl) saveAndConnectGasUrl(sourceId);
-    }
-
-    async function pasteAndSyncGasUrl(targetInputId) {
-      try {
-        const text = await navigator.clipboard.readText();
-        if (text && text.trim()) {
-          syncUrlInputs(text.trim());
-          saveAndConnectGasUrl(targetInputId);
-        }
-      } catch (err) {
-        const el = document.getElementById(targetInputId);
-        if (el) el.focus();
+      const embedded = (typeof EMBEDDED_GAS_WEBAPP_URL === 'string' ? EMBEDDED_GAS_WEBAPP_URL : '').trim();
+      if (isValidGasUrl(embedded)) {
+        gasWebAppUrl = embedded;
+        updateSyncBadgeUI('connected', 'Spreadsheet Terhubung');
+      } else {
+        gasWebAppUrl = '';
+        updateSyncBadgeUI('local', 'URL Spreadsheet di Kode Belum Diisi');
       }
     }
 
-    function saveAndConnectGasUrl(sourceInputId) {
-      const el = document.getElementById(sourceInputId);
-      const val = el ? el.value.trim() : '';
-      if (!val || !isValidGasUrl(val)) { showToast('Format URL Web App Apps Script tidak valid.', 'error'); return; }
-      gasWebAppUrl = val;
-      localStorage.setItem(GAS_URL_STORAGE_KEY, val);
-      syncUrlInputs(val);
-      updateSyncBadgeUI('syncing', 'Menghubungkan...');
-      syncFromCloudUrl(true, true);
-    }
-
-    function disconnectGasUrl() {
-      gasWebAppUrl = '';
-      localStorage.removeItem(GAS_URL_STORAGE_KEY);
-      syncUrlInputs('');
-      updateSyncBadgeUI('local');
-      showToast('URL Apps Script dihapus.', 'info');
-    }
-
     async function syncFromCloudUrl(showNotif = false, forcePullOverwrite = false) {
-      if (!gasWebAppUrl) return;
+      if (!gasWebAppUrl) {
+        if (showNotif) showToast('Isi konstanta EMBEDDED_GAS_WEBAPP_URL di dalam kode terlebih dahulu.', 'error');
+        return;
+      }
       updateSyncBadgeUI('syncing', 'Menarik data...');
       try {
         const sep = gasWebAppUrl.includes('?') ? '&' : '?';
@@ -3199,7 +3142,7 @@
             state = normalizeStateStructure(remote, activeFiscalYear);
             saveStateToLocal(false);
             refreshAllUI();
-            updateSyncBadgeUI('connected', 'Cloud Tersinkron');
+            updateSyncBadgeUI('connected', 'Spreadsheet Tersinkron');
             if (showNotif) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
           } else {
             await pushStateToCloudUrl(showNotif);
@@ -3208,7 +3151,8 @@
           await pushStateToCloudUrl(showNotif);
         }
       } catch (err) {
-        updateSyncBadgeUI('error', 'Gagal Sync URL');
+        updateSyncBadgeUI('error', 'Gagal Sync Spreadsheet');
+        if (showNotif) showToast('Gagal terhubung ke URL Spreadsheet yang tertanam di kode.', 'error');
       }
     }
 
@@ -3220,86 +3164,17 @@
         const res = await fetch(gasWebAppUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload });
         const json = await res.json();
         if (json && json.status === 'success') {
-          updateSyncBadgeUI('connected', 'Cloud Tersinkron');
+          updateSyncBadgeUI('connected', 'Spreadsheet Tersinkron');
           if (showNotif) showToast('Seluruh data berhasil tersimpan ke Google Sheets!', 'success');
         } else {
           updateSyncBadgeUI('error', 'Respons Cloud Error');
         }
       } catch (err) {
-        updateSyncBadgeUI('error', 'Gagal Kirim ke URL');
+        updateSyncBadgeUI('error', 'Gagal Kirim ke Spreadsheet');
       }
     }
 
     function pushLocalStateNow() { pushStateToCloudUrl(true); }
-
-    function populateAppsScriptCode() {
-      const code = `const SHEET_NAME = "Siskeudes_DB_2026_1B";
-
-function doGet(e) {
-  try {
-    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "pull";
-    const tahun = (e && e.parameter && e.parameter.tahun) ? String(e.parameter.tahun) : "2026";
-    if (action === "pull") {
-      const sheet = getOrCreateSheet_();
-      const rows = sheet.getDataRange().getValues();
-      let foundJson = null;
-      for (let i = 1; i < rows.length; i++) {
-        if (String(rows[i][0]) === tahun && rows[i][1]) { foundJson = rows[i][1]; break; }
-      }
-      if (!foundJson) return jsonResponse_({ status: "success", data: null });
-      return jsonResponse_({ status: "success", data: JSON.parse(foundJson) });
-    }
-    return jsonResponse_({ status: "ok", message: "Siskeudes Cloud 2026 Ready" });
-  } catch (err) {
-    return jsonResponse_({ status: "error", message: String(err) });
-  }
-}
-
-function doPost(e) {
-  try {
-    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
-    const body = JSON.parse(raw);
-    if (body.action === "push" && body.state) {
-      const tahun = String(body.tahun || (body.state.dataUmum && body.state.dataUmum.tahun) || "2026");
-      const sheet = getOrCreateSheet_();
-      const rows = sheet.getDataRange().getValues();
-      let targetRow = -1;
-      for (let i = 1; i < rows.length; i++) {
-        if (String(rows[i][0]) === tahun) { targetRow = i + 1; break; }
-      }
-      const serialized = JSON.stringify(body.state);
-      if (targetRow === -1) sheet.appendRow([tahun, serialized, new Date().toISOString()]);
-      else { sheet.getRange(targetRow, 2).setValue(serialized); sheet.getRange(targetRow, 3).setValue(new Date().toISOString()); }
-      return jsonResponse_({ status: "success" });
-    }
-    return jsonResponse_({ status: "error", message: "Action tidak dikenali" });
-  } catch (err) {
-    return jsonResponse_({ status: "error", message: String(err) });
-  }
-}
-
-function getOrCreateSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
-  if (!sheet) { sheet = ss.insertSheet(SHEET_NAME); sheet.appendRow(["TAHUN_ANGGARAN", "STATE_JSON", "UPDATED_AT"]); }
-  return sheet;
-}
-
-function jsonResponse_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}`;
-      const area = document.getElementById('apps-script-code-area');
-      if (area) area.value = code;
-    }
-
-    function openAppsScriptModal() { populateAppsScriptCode(); syncUrlInputs(gasWebAppUrl); document.getElementById('apps-script-modal').classList.remove('hidden'); }
-    function closeAppsScriptModal() { document.getElementById('apps-script-modal').classList.add('hidden'); }
-    function copyAppsScriptCode() {
-      const area = document.getElementById('apps-script-code-area');
-      area.select();
-      navigator.clipboard.writeText(area.value);
-      showToast('Kode Google Apps Script berhasil disalin!', 'success');
-    }
 
     // =========================================================
     // FORMATTERS & UTILITAS
